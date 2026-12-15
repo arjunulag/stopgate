@@ -1,0 +1,7 @@
+policy,interrupt_rate,needless_interrupt_rate,missed_blocker_rate,blocker_recall,accuracy,minutes_per_100_stops
+always ask,1.0000,0.7321,0.0000,1.0000,0.2679,146.4108
+never ask,0.0000,0.0000,1.0000,0.0000,0.5117,780.0284
+keyword rules,0.0796,0.0000,0.7029,0.2971,0.6851,534.1151
+naive bayes,0.2921,0.0732,0.1830,0.8170,0.8778,137.2424
+naive bayes + ask if unsure,0.3817,0.1137,0.0000,1.0000,0.8863,22.7434
+two strikes,0.2033,0.0192,0.3130,0.6870,0.8969,213.5039

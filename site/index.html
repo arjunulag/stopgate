@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stopgate &mdash; when should a background agent stop and ask a person?</title>
+<meta name="description" content="A benchmark of policies for deciding when a background AI agent should interrupt a person. Simulated stop events, real measurements.">
+<style>
+*{box-sizing:border-box}
+:root{
+  color-scheme:light dark;
+  --bg:#fcfcfd; --panel:#fff; --ink:#15181d; --ink-2:#4b5563; --ink-3:#6b7280;
+  --rule:#e4e7ec;
+  --c-blue:#2457d6; --c-blue-soft:#7f9ce4; --c-warm:#b4530c; --c-violet:#7a4bbd;
+  --c-grey:#9aa3af;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1116; --panel:#151a21; --ink:#eef1f6; --ink-2:#b4bdc9; --ink-3:#8b95a3;
+    --rule:#262c36;
+    --c-blue:#7fa8ff; --c-blue-soft:#4e6ea8; --c-warm:#e0995a; --c-violet:#b392e8;
+    --c-grey:#6b7480;
+  }
+}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; overflow-x:hidden; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:17px; line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:760px; margin:0 auto; padding:clamp(28px,6vw,72px) clamp(18px,5vw,32px) 96px}
+.measure{max-width:34em}
+h1{font-size:clamp(1.9rem,5.2vw,2.6rem); line-height:1.15; letter-spacing:-.022em; margin:.2em 0 .35em; font-weight:650}
+h2{font-size:1.2rem; letter-spacing:-.01em; margin:3.2em 0 .2em; font-weight:650}
+h3{font-size:1rem; margin:2.2em 0 .2em; font-weight:620; color:var(--ink-2)}
+p{margin:.85em 0; color:var(--ink-2)}
+p.lede{font-size:1.1rem; color:var(--ink)}
+.eyebrow{font-size:.78rem; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-3); margin:0}
+.headline{
+  font-size:clamp(1.45rem,4.2vw,2.05rem); line-height:1.25; letter-spacing:-.018em;
+  font-weight:620; color:var(--ink); margin:.1em 0 .5em; max-width:18em
+}
+.headline b{color:var(--c-blue); font-weight:720}
+.kpis{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin:28px 0 8px}
+.kpi{background:var(--panel); border:1px solid var(--rule); border-radius:10px; padding:14px 16px}
+.kpi .n{font-size:1.65rem; font-weight:650; letter-spacing:-.02em; line-height:1.1;
+  font-variant-numeric:tabular-nums; color:var(--ink)}
+.kpi .n.accent{color:var(--c-blue)}
+.kpi .l{font-size:.82rem; color:var(--ink-3); margin-top:4px; line-height:1.35}
+figure{margin:26px 0 8px}
+figcaption{font-size:.86rem; color:var(--ink-3); margin-top:10px; max-width:40em}
+.chart{width:100%; height:auto; display:block}
+.grid{stroke:var(--rule); stroke-width:1}
+.axis{stroke:var(--ink-3); stroke-width:1; opacity:.55}
+.tick{fill:var(--ink-3); font-size:12px; font-variant-numeric:tabular-nums}
+.axlab{fill:var(--ink-3); font-size:12.5px}
+.pt{fill:var(--ink-2); font-size:13px}
+.leg{fill:var(--ink-2); font-size:12px}
+.pt-best{fill:var(--ink); font-weight:650}
+.val{fill:var(--ink-2); font-size:12.5px; font-variant-numeric:tabular-nums}
+.note{fill:var(--ink-3); font-size:11.5px; font-style:italic}
+.line{fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; opacity:.85}
+.line-best{stroke-width:3.2; opacity:1}
+.rangeline{stroke-width:3; stroke-linecap:round; opacity:.5}
+.tablewrap{overflow-x:auto; margin:18px -2px}
+table{border-collapse:collapse; width:100%; font-size:.9rem}
+th,td{text-align:right; padding:9px 12px; border-bottom:1px solid var(--rule); white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:600; color:var(--ink-3); font-size:.78rem; letter-spacing:.04em; text-transform:uppercase}
+tbody td{font-variant-numeric:tabular-nums; color:var(--ink-2)}
+tbody tr.best td{color:var(--ink); font-weight:620; background:color-mix(in srgb,var(--c-blue) 7%,transparent)}
+ul{color:var(--ink-2); padding-left:1.2em; max-width:34em}
+li{margin:.45em 0}
+.callout{border-left:3px solid var(--c-warm); background:var(--panel); padding:2px 18px;
+  border-radius:0 8px 8px 0; margin:22px 0; max-width:36em}
+.callout p{color:var(--ink-2)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.88em;
+  background:var(--panel); border:1px solid var(--rule); border-radius:4px; padding:1px 5px}
+hr{border:0; border-top:1px solid var(--rule); margin:3em 0}
+footer{color:var(--ink-3); font-size:.86rem; max-width:36em}
+footer a{color:var(--c-blue)}
+@media (max-width:640px){
+  /* SVG text scales with the viewBox, so bump it up when the chart is small. */
+  .pt,.leg{font-size:15px}
+  .tick,.val,.axlab{font-size:14px}
+  .note{font-size:13px}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  .kpi .n{font-size:1.4rem}
+  th,td{padding:8px 9px; font-size:.84rem}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<p class="eyebrow">stopgate &middot; benchmark report</p>
+<h1>When should a background agent stop and ask a person?</h1>
+<p class="lede measure">A background agent pauses dozens of times an hour. Someone has to
+decide, at each pause, whether to carry on, answer the agent, or wake a
+human. I built a benchmark for that decision and measured six policies on
+the same 1,407 stops.</p>
+
+<h2>The finding</h2>
+<p class="headline">Escalating only the stops a simple classifier is
+<b>unsure</b> about cut interruptions by <b>62%</b> against waking
+someone every time &mdash; and still missed <b>none</b> of the
+377 real blockers.</p>
+
+<div class="kpis">
+  <div class="kpi"><div class="n accent">38%</div>
+    <div class="l">of stops sent to a person, down from 100%</div></div>
+  <div class="kpi"><div class="n accent">0 / 377</div>
+    <div class="l">real blockers missed on held-out sessions</div></div>
+  <div class="kpi"><div class="n">6.4&times;</div>
+    <div class="l">less time wasted than asking every time</div></div>
+  <div class="kpi"><div class="n">22.7 min</div>
+    <div class="l">wasted per 100 stops, against 146 for always-ask</div></div>
+</div>
+<p class="measure" style="font-size:.9rem">Every figure on this page is read
+straight out of <code>results/summary.json</code> by <code>make_report.py</code>.
+The stop events are simulated and labelled by the generator; the policies
+only ever see the text.</p>
+
+<hr>
+
+<h2>The evidence</h2>
+
+<h3>1. The trade-off every orchestrator makes</h3>
+<p class="measure">Each policy sits somewhere between two bad corners:
+interrupt the person constantly, or let the agent grind past a real
+blocker. The bottom-left corner is the good one.</p>
+<figure>
+<svg class="chart" viewBox="0 0 720 430" role="img" aria-label="Interruption rate against missed blocker rate for each policy">
+<line class="grid" x1="66" y1="376" x2="590" y2="376"/>
+<text class="tick" x="56" y="380" text-anchor="end">0%</text>
+<text class="tick" x="66" y="398" text-anchor="middle">0%</text>
+<line class="grid" x1="66" y1="286" x2="590" y2="286"/>
+<text class="tick" x="56" y="290" text-anchor="end">25%</text>
+<text class="tick" x="197" y="398" text-anchor="middle">25%</text>
+<line class="grid" x1="66" y1="197" x2="590" y2="197"/>
+<text class="tick" x="56" y="201" text-anchor="end">50%</text>
+<text class="tick" x="328" y="398" text-anchor="middle">50%</text>
+<line class="grid" x1="66" y1="108" x2="590" y2="108"/>
+<text class="tick" x="56" y="112" text-anchor="end">75%</text>
+<text class="tick" x="459" y="398" text-anchor="middle">75%</text>
+<line class="grid" x1="66" y1="18" x2="590" y2="18"/>
+<text class="tick" x="56" y="22" text-anchor="end">100%</text>
+<text class="tick" x="590" y="398" text-anchor="middle">100%</text>
+<line class="axis" x1="66" y1="376" x2="590" y2="376"/>
+<line class="axis" x1="66" y1="376" x2="66" y2="18"/>
+<text class="axlab" x="328" y="422" text-anchor="middle">share of stops sent to a person &rarr;</text>
+<text class="axlab" transform="translate(16 197) rotate(-90)" text-anchor="middle">&larr; blockers missed</text>
+<circle cx="590.0" cy="376.0" r="6" fill="var(--c-grey)" stroke="var(--bg)" stroke-width="2"/>
+<text class="pt " x="600.0" y="360.0" text-anchor="end">always ask</text>
+<circle cx="66.0" cy="18.0" r="6" fill="var(--c-grey)" stroke="var(--bg)" stroke-width="2"/>
+<text class="pt " x="80.0" y="22.0" text-anchor="start">never ask</text>
+<circle cx="107.7" cy="124.4" r="6" fill="var(--c-warm)" stroke="var(--bg)" stroke-width="2"/>
+<text class="pt " x="121.7" y="128.4" text-anchor="start">keyword rules</text>
+<circle cx="219.1" cy="310.5" r="6" fill="var(--c-blue-soft)" stroke="var(--bg)" stroke-width="2"/>
+<text class="pt " x="233.1" y="314.5" text-anchor="start">naive bayes</text>
+<circle cx="266.0" cy="376.0" r="9" fill="var(--c-blue)" stroke="var(--bg)" stroke-width="2"/>
+<text class="pt pt-best" x="266.0" y="360.0" text-anchor="middle">naive bayes + ask if unsure</text>
+<circle cx="172.5" cy="263.9" r="6" fill="var(--c-violet)" stroke="var(--bg)" stroke-width="2"/>
+<text class="pt " x="186.5" y="267.9" text-anchor="start">two strikes</text>
+<text class="note" x="76" y="364">better</text>
+</svg>
+<figcaption>Held-out sessions only (1,407 stops, 377 of them
+real blockers). Asking only when unsure moves up the interruption rate from
+29.2% to 38.2% and takes the
+missed-blocker rate from 18.3% to zero.</figcaption>
+</figure>
+
+<h3>2. What the mistakes cost</h3>
+<p class="measure">A needless interruption costs 2 minutes of
+someone's attention. A missed blocker costs 25, because the task sits
+broken until the next check. A wrong guess on an answerable question costs
+5. Those three weights are assumptions, written down in
+<code>stopgate/cost.py</code>, not measurements.</p>
+<figure>
+<svg class="chart" viewBox="0 0 720 326" role="img" aria-label="Minutes wasted per 100 stops for each policy">
+<text class="pt" x="216" y="36" text-anchor="end">naive bayes + ask if unsure</text>
+<rect x="230" y="16" width="12.2" height="30" rx="3" fill="var(--c-blue)"/>
+<text class="val" x="252.2" y="36">23</text>
+<text class="pt" x="216" y="82" text-anchor="end">naive bayes</text>
+<rect x="230" y="62" width="73.9" height="30" rx="3" fill="var(--c-blue-soft)"/>
+<text class="val" x="313.9" y="82">137</text>
+<text class="pt" x="216" y="128" text-anchor="end">always ask</text>
+<rect x="230" y="108" width="78.8" height="30" rx="3" fill="var(--c-grey)"/>
+<text class="val" x="318.8" y="128">146</text>
+<text class="pt" x="216" y="174" text-anchor="end">two strikes</text>
+<rect x="230" y="154" width="115.0" height="30" rx="3" fill="var(--c-violet)"/>
+<text class="val" x="355.0" y="174">214</text>
+<text class="pt" x="216" y="220" text-anchor="end">keyword rules</text>
+<rect x="230" y="200" width="287.6" height="30" rx="3" fill="var(--c-warm)"/>
+<text class="val" x="527.6" y="220">534</text>
+<text class="pt" x="216" y="266" text-anchor="end">never ask</text>
+<rect x="230" y="246" width="420.0" height="30" rx="3" fill="var(--c-grey)"/>
+<text class="val" x="660.0" y="266">780</text>
+<text class="axlab" x="440" y="318" text-anchor="middle">minutes of time wasted per 100 stops (lower is better)</text>
+</svg>
+<figcaption>Minutes wasted per 100 stops. Hand-written keyword rules
+(534) are worse than waking someone every single
+time (146), because they let
+70% of blockers through.</figcaption>
+</figure>
+
+<h3>3. Does the winner depend on those weights?</h3>
+<p class="measure">Mostly not. Sweeping how much worse a stall is than an
+interruption, from equal to 100 times, the unsure-escalation policy wins at
+every ratio from 2&times; upward. It is flat because it already
+misses nothing, so raising the price of a miss does not touch it.</p>
+<figure>
+<svg class="chart" viewBox="0 0 720 400" role="img" aria-label="Wasted minutes against how much worse a stall is than an interruption">
+<line class="grid" x1="60" y1="252" x2="500" y2="252"/>
+<text class="tick" x="50" y="256" text-anchor="end">100</text>
+<line class="grid" x1="60" y1="117" x2="500" y2="117"/>
+<text class="tick" x="50" y="121" text-anchor="end">1,000</text>
+<line class="grid" x1="60" y1="23" x2="500" y2="23"/>
+<text class="tick" x="50" y="27" text-anchor="end">5,000</text>
+<text class="tick" x="60" y="366" text-anchor="middle">1&times;</text>
+<text class="tick" x="126" y="366" text-anchor="middle">2&times;</text>
+<text class="tick" x="214" y="366" text-anchor="middle">5&times;</text>
+<text class="tick" x="280" y="366" text-anchor="middle">10&times;</text>
+<text class="tick" x="346" y="366" text-anchor="middle">20&times;</text>
+<text class="tick" x="434" y="366" text-anchor="middle">50&times;</text>
+<text class="tick" x="500" y="366" text-anchor="middle">100&times;</text>
+<line class="axis" x1="60" y1="344" x2="500" y2="344"/>
+<polyline class="line" points="60.0,229.5 126.2,229.5 213.8,229.5 280.0,229.5 301.3,229.5 346.2,229.5 433.8,229.5 500.0,229.5" stroke="var(--c-grey)"/>
+<text class="leg" x="510" y="233.5">always ask</text>
+<polyline class="line" points="60.0,222.9 126.2,206.4 213.8,174.1 280.0,142.8 301.3,131.8 346.2,107.5 433.8,57.3 500.0,18.0" stroke="var(--c-grey)"/>
+<text class="leg" x="510" y="22.0">never ask</text>
+<polyline class="line" points="60.0,251.2 126.2,232.7 213.8,197.9 280.0,165.2 301.3,153.9 346.2,129.1 433.8,78.3 500.0,38.8" stroke="var(--c-warm)"/>
+<text class="leg" x="510" y="42.8">keyword rules</text>
+<polyline class="line" points="60.0,334.0 126.2,314.3 213.8,278.1 280.0,244.8 301.3,233.3 346.2,208.2 433.8,157.2 500.0,117.5" stroke="var(--c-blue-soft)"/>
+<text class="leg" x="510" y="121.5">naive bayes</text>
+<polyline class="line line-best" points="60.0,338.2 126.2,338.2 213.8,338.2 280.0,338.2 301.3,338.2 346.2,338.2 433.8,338.2 500.0,338.2" stroke="var(--c-blue)"/>
+<text class="leg pt-best" x="510" y="342.2">naive bayes + ask if unsure</text>
+<polyline class="line" points="60.0,344.0 126.2,309.2 213.8,259.4 280.0,220.2 301.3,207.4 346.2,180.4 433.8,127.3 500.0,86.9" stroke="var(--c-violet)"/>
+<text class="leg" x="510" y="90.9">two strikes</text>
+<text class="axlab" x="280" y="390" text-anchor="middle">how much worse a stall is than an interruption &rarr;</text>
+<text class="axlab" transform="translate(16 181) rotate(-90)" text-anchor="middle">&larr; minutes per 100 stops (log)</text>
+</svg>
+<figcaption>At a ratio of 1&times; &mdash; where a stall is no worse than an
+interruption &mdash; two strikes edges ahead, which is the only setting where
+deferring a question pays. Both axes are log scaled.</figcaption>
+</figure>
+
+<h3>4. Does it depend on the random draw?</h3>
+<figure>
+<svg class="chart" viewBox="0 0 720 294" role="img" aria-label="Range of wasted minutes across five generator seeds">
+<text class="pt" x="216" y="44" text-anchor="end">naive bayes + ask if unsure</text>
+<line class="rangeline" x1="240.4" y1="40" x2="247.1" y2="40" stroke="var(--c-blue)"/>
+<circle cx="242.2" cy="40" r="3.5" fill="var(--c-blue)" opacity="0.75"/>
+<circle cx="242.0" cy="40" r="3.5" fill="var(--c-blue)" opacity="0.75"/>
+<circle cx="240.4" cy="40" r="3.5" fill="var(--c-blue)" opacity="0.75"/>
+<circle cx="242.4" cy="40" r="3.5" fill="var(--c-blue)" opacity="0.75"/>
+<circle cx="247.1" cy="40" r="3.5" fill="var(--c-blue)" opacity="0.75"/>
+<text class="val" x="257.1" y="44">19&ndash;32</text>
+<text class="pt" x="216" y="84" text-anchor="end">naive bayes</text>
+<line class="rangeline" x1="296.4" y1="80" x2="331.0" y2="80" stroke="var(--c-blue-soft)"/>
+<circle cx="303.9" cy="80" r="3.5" fill="var(--c-blue-soft)" opacity="0.75"/>
+<circle cx="299.4" cy="80" r="3.5" fill="var(--c-blue-soft)" opacity="0.75"/>
+<circle cx="296.4" cy="80" r="3.5" fill="var(--c-blue-soft)" opacity="0.75"/>
+<circle cx="313.8" cy="80" r="3.5" fill="var(--c-blue-soft)" opacity="0.75"/>
+<circle cx="331.0" cy="80" r="3.5" fill="var(--c-blue-soft)" opacity="0.75"/>
+<text class="val" x="341.0" y="84">123&ndash;188</text>
+<text class="pt" x="216" y="124" text-anchor="end">always ask</text>
+<line class="rangeline" x1="308.8" y1="120" x2="314.3" y2="120" stroke="var(--c-grey)"/>
+<circle cx="308.8" cy="120" r="3.5" fill="var(--c-grey)" opacity="0.75"/>
+<circle cx="312.5" cy="120" r="3.5" fill="var(--c-grey)" opacity="0.75"/>
+<circle cx="314.3" cy="120" r="3.5" fill="var(--c-grey)" opacity="0.75"/>
+<circle cx="310.6" cy="120" r="3.5" fill="var(--c-grey)" opacity="0.75"/>
+<circle cx="311.2" cy="120" r="3.5" fill="var(--c-grey)" opacity="0.75"/>
+<text class="val" x="324.3" y="124">146&ndash;156</text>
+<text class="pt" x="216" y="164" text-anchor="end">two strikes</text>
+<line class="rangeline" x1="327.4" y1="160" x2="359.7" y2="160" stroke="var(--c-violet)"/>
+<circle cx="345.0" cy="160" r="3.5" fill="var(--c-violet)" opacity="0.75"/>
+<circle cx="337.0" cy="160" r="3.5" fill="var(--c-violet)" opacity="0.75"/>
+<circle cx="327.4" cy="160" r="3.5" fill="var(--c-violet)" opacity="0.75"/>
+<circle cx="354.5" cy="160" r="3.5" fill="var(--c-violet)" opacity="0.75"/>
+<circle cx="359.7" cy="160" r="3.5" fill="var(--c-violet)" opacity="0.75"/>
+<text class="val" x="369.7" y="164">181&ndash;241</text>
+<text class="pt" x="216" y="204" text-anchor="end">keyword rules</text>
+<line class="rangeline" x1="459.2" y1="200" x2="517.6" y2="200" stroke="var(--c-warm)"/>
+<circle cx="517.6" cy="200" r="3.5" fill="var(--c-warm)" opacity="0.75"/>
+<circle cx="487.8" cy="200" r="3.5" fill="var(--c-warm)" opacity="0.75"/>
+<circle cx="459.2" cy="200" r="3.5" fill="var(--c-warm)" opacity="0.75"/>
+<circle cx="513.6" cy="200" r="3.5" fill="var(--c-warm)" opacity="0.75"/>
+<circle cx="510.4" cy="200" r="3.5" fill="var(--c-warm)" opacity="0.75"/>
+<text class="val" x="527.6" y="204">426&ndash;534</text>
+<text class="pt" x="216" y="244" text-anchor="end">never ask</text>
+<line class="rangeline" x1="582.7" y1="240" x2="650.0" y2="240" stroke="var(--c-grey)"/>
+<circle cx="650.0" cy="240" r="3.5" fill="var(--c-grey)" opacity="0.75"/>
+<circle cx="613.2" cy="240" r="3.5" fill="var(--c-grey)" opacity="0.75"/>
+<circle cx="582.7" cy="240" r="3.5" fill="var(--c-grey)" opacity="0.75"/>
+<circle cx="633.7" cy="240" r="3.5" fill="var(--c-grey)" opacity="0.75"/>
+<circle cx="626.2" cy="240" r="3.5" fill="var(--c-grey)" opacity="0.75"/>
+<text class="val" x="660.0" y="244">655&ndash;780</text>
+<text class="axlab" x="440" y="286" text-anchor="middle">minutes per 100 stops, one dot per generator seed</text>
+</svg>
+<figcaption>Five generator seeds, each with fresh sessions and a fresh
+train/test split. The ordering of the policies is the same in all five.</figcaption>
+</figure>
+
+<h3>All the numbers</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>policy</th><th>sent to a person</th><th>blockers missed</th><th>action accuracy</th><th>min / 100 stops</th></tr></thead>
+<tbody>
+<tr class="best"><td>naive bayes + ask if unsure</td><td>38.2%</td><td>0.0%</td><td>88.6%</td><td>22.7</td></tr>
+<tr><td>naive bayes</td><td>29.2%</td><td>18.3%</td><td>87.8%</td><td>137.2</td></tr>
+<tr><td>always ask</td><td>100.0%</td><td>0.0%</td><td>26.8%</td><td>146.4</td></tr>
+<tr><td>two strikes</td><td>20.3%</td><td>31.3%</td><td>89.7%</td><td>213.5</td></tr>
+<tr><td>keyword rules</td><td>8.0%</td><td>70.3%</td><td>68.5%</td><td>534.1</td></tr>
+<tr><td>never ask</td><td>0.0%</td><td>100.0%</td><td>51.2%</td><td>780.0</td></tr>
+</tbody>
+</table>
+</div>
+<p class="measure" style="font-size:.9rem">Same data in
+<code>results/policies.csv</code>. &ldquo;Action accuracy&rdquo; is how often the
+policy picked the exact action the generator labelled.</p>
+
+<div class="callout">
+<h3 style="margin-top:1.2em">The surprise</h3>
+<p>I expected hysteresis to win. In my flight-log work, holding off on the
+first odd reading and alarming on the second cut false alarms a lot. Here it
+backfired: two strikes wasted 214 minutes per 100
+stops against 23 for simply asking whenever
+unsure &mdash; 9.4 times
+worse.</p>
+<p>The reason is that the two cases are not alike. A false alarm on a sensor
+costs a glance. A deferred question to an agent costs the whole stall, because
+the agent is already stopped and waiting. Waiting to be sure is only cheap when
+waiting is cheap.</p>
+<p>A second surprise: &ldquo;never ask&rdquo; looks like the second most
+<em>accurate</em> policy in the table, at 51.2%, and is the
+worst by a distance on wasted time. Accuracy is the wrong thing to report for
+this decision.</p>
+</div>
+
+<hr>
+
+<h2>Honest limitations</h2>
+<ul>
+<li><strong>The stops are simulated.</strong> They come from sentence templates
+with a hidden per-session risk flag, not from recordings of real agent
+sessions. The absolute minute counts mean little. The ranking of the policies
+is the result.</li>
+<li><strong>The labels come from the generator.</strong> If my idea of what
+needs a person is wrong, every policy here is measured against the wrong
+target.</li>
+<li><strong>The cost weights are guesses,</strong> which is why section 3 sweeps
+them instead of trusting one setting.</li>
+<li><strong>Zero missed blockers is a property of this generator.</strong> Real
+blockers will sometimes be phrased confidently and read as safe. I would expect
+the missed rate to be small but not zero on real data.</li>
+<li><strong>No language model was called.</strong> The classifier is a
+multinomial naive Bayes written from scratch over word counts. A real
+orchestrator would read far more context than one message.</li>
+<li><strong>Nothing ran on a cluster.</strong> This is a laptop, Python 3.10,
+about a second end to end.</li>
+</ul>
+
+<h2>Reproducing it</h2>
+<p class="measure"><code>python run_benchmark.py</code> writes
+<code>results/</code>; <code>python make_report.py</code> rebuilds this page from
+it; <code>python -m pytest</code> runs the tests. No API key, no network, no
+data to download.</p>
+
+<hr>
+<footer>
+<p>Run of 2026-12-14: 400 simulated sessions, seed
+7, split by session into 1,466 training and
+1,407 held-out stops. Data: simulated stop events, not real sessions.</p>
+<p>Built by Arjun Ulag &middot; <a href="https://github.com/arjunulag/stopgate">github.com/arjunulag/stopgate</a></p>
+</footer>
+
+</main>
+</body>
+</html>

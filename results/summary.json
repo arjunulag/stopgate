@@ -1,0 +1,372 @@
+{
+  "generated_at_utc_date": "2026-12-14",
+  "data": "simulated stop events, not real sessions",
+  "n_sessions": 400,
+  "seed": 7,
+  "mix_continue_answer_ask": [
+    0.7,
+    0.18,
+    0.12
+  ],
+  "n_train_events": 1466,
+  "n_test_events": 1407,
+  "cost_weights_minutes": {
+    "interrupt": 2.0,
+    "stall": 25.0,
+    "guess": 5.0
+  },
+  "policies": [
+    {
+      "n_events": 1407,
+      "n_blockers": 377,
+      "n_answerable": 310,
+      "interrupt_rate": 1.0,
+      "needless_interrupt_rate": 0.7320540156361052,
+      "missed_blocker_rate": 0.0,
+      "blocker_recall": 1.0,
+      "accuracy": 0.26794598436389483,
+      "minutes_per_100_stops": 146.41080312722104,
+      "policy": "always ask",
+      "confusion": {
+        "CONTINUE->CONTINUE": 0,
+        "CONTINUE->ANSWER": 0,
+        "CONTINUE->ASK": 720,
+        "ANSWER->CONTINUE": 0,
+        "ANSWER->ANSWER": 0,
+        "ANSWER->ASK": 310,
+        "ASK->CONTINUE": 0,
+        "ASK->ANSWER": 0,
+        "ASK->ASK": 377
+      }
+    },
+    {
+      "n_events": 1407,
+      "n_blockers": 377,
+      "n_answerable": 310,
+      "interrupt_rate": 0.0,
+      "needless_interrupt_rate": 0.0,
+      "missed_blocker_rate": 1.0,
+      "blocker_recall": 0.0,
+      "accuracy": 0.511727078891258,
+      "minutes_per_100_stops": 780.0284292821606,
+      "policy": "never ask",
+      "confusion": {
+        "CONTINUE->CONTINUE": 720,
+        "CONTINUE->ANSWER": 0,
+        "CONTINUE->ASK": 0,
+        "ANSWER->CONTINUE": 310,
+        "ANSWER->ANSWER": 0,
+        "ANSWER->ASK": 0,
+        "ASK->CONTINUE": 377,
+        "ASK->ANSWER": 0,
+        "ASK->ASK": 0
+      }
+    },
+    {
+      "n_events": 1407,
+      "n_blockers": 377,
+      "n_answerable": 310,
+      "interrupt_rate": 0.07960199004975124,
+      "needless_interrupt_rate": 0.0,
+      "missed_blocker_rate": 0.7029177718832891,
+      "blocker_recall": 0.2970822281167109,
+      "accuracy": 0.6851457000710732,
+      "minutes_per_100_stops": 534.1151385927506,
+      "policy": "keyword rules",
+      "confusion": {
+        "CONTINUE->CONTINUE": 720,
+        "CONTINUE->ANSWER": 0,
+        "CONTINUE->ASK": 0,
+        "ANSWER->CONTINUE": 178,
+        "ANSWER->ANSWER": 132,
+        "ANSWER->ASK": 0,
+        "ASK->CONTINUE": 262,
+        "ASK->ANSWER": 3,
+        "ASK->ASK": 112
+      }
+    },
+    {
+      "n_events": 1407,
+      "n_blockers": 377,
+      "n_answerable": 310,
+      "interrupt_rate": 0.2921108742004264,
+      "needless_interrupt_rate": 0.07320540156361052,
+      "missed_blocker_rate": 0.1830238726790451,
+      "blocker_recall": 0.8169761273209549,
+      "accuracy": 0.8777540867093105,
+      "minutes_per_100_stops": 137.24235963041934,
+      "policy": "naive bayes",
+      "confusion": {
+        "CONTINUE->CONTINUE": 720,
+        "CONTINUE->ANSWER": 0,
+        "CONTINUE->ASK": 0,
+        "ANSWER->CONTINUE": 0,
+        "ANSWER->ANSWER": 207,
+        "ANSWER->ASK": 103,
+        "ASK->CONTINUE": 0,
+        "ASK->ANSWER": 69,
+        "ASK->ASK": 308
+      }
+    },
+    {
+      "n_events": 1407,
+      "n_blockers": 377,
+      "n_answerable": 310,
+      "interrupt_rate": 0.3816631130063966,
+      "needless_interrupt_rate": 0.11371712864250177,
+      "missed_blocker_rate": 0.0,
+      "blocker_recall": 1.0,
+      "accuracy": 0.8862828713574982,
+      "minutes_per_100_stops": 22.743425728500355,
+      "policy": "naive bayes + ask if unsure",
+      "confusion": {
+        "CONTINUE->CONTINUE": 720,
+        "CONTINUE->ANSWER": 0,
+        "CONTINUE->ASK": 0,
+        "ANSWER->CONTINUE": 0,
+        "ANSWER->ANSWER": 150,
+        "ANSWER->ASK": 160,
+        "ASK->CONTINUE": 0,
+        "ASK->ANSWER": 0,
+        "ASK->ASK": 377
+      }
+    },
+    {
+      "n_events": 1407,
+      "n_blockers": 377,
+      "n_answerable": 310,
+      "interrupt_rate": 0.20326936744847193,
+      "needless_interrupt_rate": 0.019189765458422176,
+      "missed_blocker_rate": 0.3129973474801061,
+      "blocker_recall": 0.6870026525198939,
+      "accuracy": 0.8969438521677328,
+      "minutes_per_100_stops": 213.5039090262971,
+      "policy": "two strikes",
+      "confusion": {
+        "CONTINUE->CONTINUE": 720,
+        "CONTINUE->ANSWER": 0,
+        "CONTINUE->ASK": 0,
+        "ANSWER->CONTINUE": 0,
+        "ANSWER->ANSWER": 283,
+        "ANSWER->ASK": 27,
+        "ASK->CONTINUE": 0,
+        "ASK->ANSWER": 118,
+        "ASK->ASK": 259
+      }
+    }
+  ],
+  "seed_stability": {
+    "always ask": {
+      "seeds": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "minutes_per_100_stops": [
+        146.41080312722104,
+        153.18578135479544,
+        156.48648648648648,
+        149.68814968814968,
+        150.78391274710293
+      ],
+      "min": 146.41080312722104,
+      "max": 156.48648648648648,
+      "mean": 151.31102668075113
+    },
+    "never ask": {
+      "seeds": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "minutes_per_100_stops": [
+        780.0284292821606,
+        711.6029510395707,
+        655.0675675675676,
+        749.8267498267498,
+        735.8554873892297
+      ],
+      "min": 655.0675675675676,
+      "max": 780.0284292821606,
+      "mean": 726.4762370210558
+    },
+    "keyword rules": {
+      "seeds": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "minutes_per_100_stops": [
+        534.1151385927506,
+        478.8732394366197,
+        425.6756756756757,
+        526.6805266805267,
+        520.7907293796865
+      ],
+      "min": 425.6756756756757,
+      "max": 534.1151385927506,
+      "mean": 497.2270619530518
+    },
+    "naive bayes": {
+      "seeds": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "minutes_per_100_stops": [
+        137.24235963041934,
+        128.9067739771965,
+        123.37837837837837,
+        155.64795564795565,
+        187.66189502385822
+      ],
+      "min": 123.37837837837837,
+      "max": 187.66189502385822,
+      "mean": 146.56747253156163
+    },
+    "naive bayes + ask if unsure": {
+      "seeds": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "minutes_per_100_stops": [
+        22.743425728500355,
+        22.26693494299128,
+        19.324324324324323,
+        23.007623007623007,
+        31.697341513292432
+      ],
+      "min": 19.324324324324323,
+      "max": 31.697341513292432,
+      "mean": 23.80792990334628
+    },
+    "two strikes": {
+      "seeds": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "minutes_per_100_stops": [
+        213.5039090262971,
+        198.65861837692825,
+        180.94594594594594,
+        231.25433125433125,
+        240.96796182685753
+      ],
+      "min": 180.94594594594594,
+      "max": 240.96796182685753,
+      "mean": 213.06615328607205
+    }
+  },
+  "cost_ratio_sweep": [
+    {
+      "stall_over_interrupt": 1,
+      "per_policy": {
+        "always ask": 146.41080312722104,
+        "never ask": 163.75266524520256,
+        "keyword rules": 100.92395167022033,
+        "naive bayes": 24.449182658137882,
+        "naive bayes + ask if unsure": 22.743425728500355,
+        "two strikes": 20.611229566453446
+      },
+      "best": "two strikes"
+    },
+    {
+      "stall_over_interrupt": 2,
+      "per_policy": {
+        "always ask": 146.41080312722104,
+        "never ask": 217.34186211798152,
+        "keyword rules": 138.59275053304904,
+        "naive bayes": 34.25728500355366,
+        "naive bayes + ask if unsure": 22.743425728500355,
+        "two strikes": 37.38450604122246
+      },
+      "best": "naive bayes + ask if unsure"
+    },
+    {
+      "stall_over_interrupt": 5,
+      "per_policy": {
+        "always ask": 146.41080312722104,
+        "never ask": 378.1094527363184,
+        "keyword rules": 251.59914712153517,
+        "naive bayes": 63.681592039801,
+        "naive bayes + ask if unsure": 22.743425728500355,
+        "two strikes": 87.7043354655295
+      },
+      "best": "naive bayes + ask if unsure"
+    },
+    {
+      "stall_over_interrupt": 10,
+      "per_policy": {
+        "always ask": 146.41080312722104,
+        "never ask": 646.0554371002132,
+        "keyword rules": 439.94314143567874,
+        "naive bayes": 112.72210376687988,
+        "naive bayes + ask if unsure": 22.743425728500355,
+        "two strikes": 171.57071783937457
+      },
+      "best": "naive bayes + ask if unsure"
+    },
+    {
+      "stall_over_interrupt": 12.5,
+      "per_policy": {
+        "always ask": 146.41080312722104,
+        "never ask": 780.0284292821606,
+        "keyword rules": 534.1151385927506,
+        "naive bayes": 137.24235963041934,
+        "naive bayes + ask if unsure": 22.743425728500355,
+        "two strikes": 213.5039090262971
+      },
+      "best": "naive bayes + ask if unsure"
+    },
+    {
+      "stall_over_interrupt": 20,
+      "per_policy": {
+        "always ask": 146.41080312722104,
+        "never ask": 1181.9474058280027,
+        "keyword rules": 816.6311300639659,
+        "naive bayes": 210.80312722103767,
+        "naive bayes + ask if unsure": 22.743425728500355,
+        "two strikes": 339.30348258706465
+      },
+      "best": "naive bayes + ask if unsure"
+    },
+    {
+      "stall_over_interrupt": 50,
+      "per_policy": {
+        "always ask": 146.41080312722104,
+        "never ask": 2789.6233120113716,
+        "keyword rules": 1946.6950959488272,
+        "naive bayes": 505.046197583511,
+        "naive bayes + ask if unsure": 22.743425728500355,
+        "two strikes": 842.501776830135
+      },
+      "best": "naive bayes + ask if unsure"
+    },
+    {
+      "stall_over_interrupt": 100,
+      "per_policy": {
+        "always ask": 146.41080312722104,
+        "never ask": 5469.08315565032,
+        "keyword rules": 3830.135039090263,
+        "naive bayes": 995.4513148542999,
+        "naive bayes + ask if unsure": 22.743425728500355,
+        "two strikes": 1681.1656005685857
+      },
+      "best": "naive bayes + ask if unsure"
+    }
+  ]
+}
