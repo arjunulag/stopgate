@@ -12,9 +12,10 @@ sit broken for an hour because nobody told it which database to touch.
 
 I had hit the same shape of problem before. In a flight-log project I built an
 anomaly detector over 51 public PX4 flights, and the thing that decided whether
-it was useful was not the detector. It was how often it cried wolf. So I wanted
-to put numbers on the agent version of that trade-off, and see whether the
-trick that worked on flight logs works here.
+it was useful was not the detector. It was how often it cried wolf, about nine
+times an hour. So I wanted to put numbers on the agent version of that
+trade-off, and to check one habit I brought with me: in alarm work you damp
+false alarms by waiting for a second odd reading before you shout.
 
 ## What it does
 
@@ -64,10 +65,11 @@ Escalating only the stops the classifier is unsure about cut interruptions by
 wastes 6.4x less time than always asking. That holds at every cost ratio from
 2x upward and across five generator seeds.
 
-The surprise was two strikes. On flight logs, waiting for a second odd reading
-cut false alarms a lot. Here it was 9.4x worse than simply asking when unsure,
-because a deferred question costs the whole stall - the agent is already
-stopped and waiting. Waiting to be sure only pays when waiting is cheap.
+The surprise was two strikes. Waiting for a second odd reading is the standard
+way to damp false alarms, and I expected it to win. It came out 9.4x worse than
+simply asking when unsure, because a deferred question costs the whole stall -
+the agent is already stopped and waiting. Waiting to be sure only pays when
+waiting is cheap.
 
 One more thing worth saying out loud: "never ask" is the second most accurate
 policy in the table at 51.2% and by far the most expensive. Accuracy is the
